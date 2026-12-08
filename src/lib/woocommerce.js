@@ -1,38 +1,57 @@
 /**
  * src/lib/woocommerce.js
  * -------------------------
- * All WooCommerce API calls live here.
- * Components never fetch directly — they import from here.
- * When you move to real hosting later, only VITE_WC_URL changes.
+ * Reads products from WooCommerce's public Store API.
+ * No consumer key or secret is needed, so nothing sensitive
+ * ends up in the browser. Only VITE_WC_URL is required, e.g.
+ *   VITE_WC_URL=https://cms.secondhalftailor.com
+ *
+ * The Store API only returns published, publicly visible products.
  */
 
 const WC_URL = import.meta.env.VITE_WC_URL;
-const KEY = import.meta.env.VITE_WC_CONSUMER_KEY;
-const SECRET = import.meta.env.VITE_WC_CONSUMER_SECRET;
+const STORE_API = `${WC_URL}/wp-json/wc/store/v1`;
 
-// Basic Auth header — more reliable than query params in LocalWP
-const AUTH_HEADER = "Basic " + btoa(`${KEY}:${SECRET}`);
+// Cache the in-flight request (the promise) so two components that ask
+// for the same data at once only trigger one network call.
+const cache = {};
 
-/**
- * Core fetch wrapper — adds auth header, handles errors.
- */
-async function wcFetch(endpoint) {
-  const res = await fetch(`${WC_URL}/wp-json/wc/v3${endpoint}`, {
-    headers: {
-      Authorization: AUTH_HEADER,
-      "Content-Type": "application/json",
-    },
-  });
-  if (!res.ok) {
-    throw new Error(`WooCommerce API error: ${res.status} ${res.statusText}`);
+function storeFetch(endpoint) {
+  if (!cache[endpoint]) {
+    // No custom headers on purpose: a plain GET is a "simple" request,
+    // so the browser skips the CORS preflight check.
+    cache[endpoint] = fetch(`${STORE_API}${endpoint}`)
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error(`Store API error: ${res.status} ${res.statusText}`);
+        }
+        return res.json();
+      })
+      .catch((err) => {
+        delete cache[endpoint]; // don't cache failures
+        throw err;
+      });
   }
-  return res.json();
+  return cache[endpoint];
 }
 
 /**
- * Extract a tag value by prefix from a WooCommerce product's tags array.
- * e.g. extractTag(tags, "club-") → "Arsenal"
- *      extractTag(tags, "status-") → "reimagined"
+ * Store API prices are strings in the smallest currency unit
+ * (e.g. "12900" with currency_minor_unit 2 means 129.00).
+ */
+function formatPrice(prices) {
+  if (!prices || prices.price === "" || prices.price == null) return "—";
+  const minor = Number(prices.currency_minor_unit ?? 2);
+  const amount = Number(prices.price) / 10 ** minor;
+  const text = Number.isInteger(amount) ? String(amount) : amount.toFixed(minor);
+  const prefix = prices.currency_prefix ?? prices.currency_symbol ?? "";
+  const suffix = prices.currency_suffix ?? "";
+  return `${prefix}${text}${suffix}`;
+}
+
+/**
+ * Pull a value out of a tag by its prefix.
+ * e.g. tag slug "club-ac-milan" with prefix "club-" gives "Ac Milan".
  */
 function extractTag(tags, prefix) {
   const match = tags.find((t) => t.slug.startsWith(prefix));
@@ -45,68 +64,75 @@ function extractTag(tags, prefix) {
 }
 
 /**
- * Map a raw WooCommerce product object to the shape your
- * React components expect (matching your shopProducts.js structure).
+ * Read a custom attribute (e.g. "Manufacturer") from a Store API product.
+ * Store API attributes look like: { name: "Manufacturer", terms: [{ name: "Nike" }] }
+ */
+function getAttribute(wc, name) {
+  const attr = (wc.attributes || []).find(
+    (a) => a.name?.toLowerCase() === name.toLowerCase()
+  );
+  return attr?.terms?.[0]?.name || "";
+}
+
+/**
+ * Convert a Store API product into the shape the React components expect.
  */
 function mapProduct(wc) {
   const tags = wc.tags || [];
   const categories = wc.categories || [];
+  const images = (wc.images || []).map((img) => img.src);
 
   return {
     id: wc.id,
     name: wc.name,
-    price: wc.price ? `€${wc.price}` : "—",
-    // First product image, fallback to placeholder
-    image: wc.images?.[0]?.src || null,
-    // All product images (for gallery on product detail page)
-    images: wc.images?.map((img) => img.src) || [],
-    // Club extracted from e.g. "club-arsenal" tag → "Arsenal"
+    price: formatPrice(wc.prices),
+    image: images[0] || null,
+    images,
     club: extractTag(tags, "club-") || "Unknown",
-    // Status extracted from "status-reimagined" or "status-untouched"
     status: extractTag(tags, "status-")?.toLowerCase() || "reimagined",
-    // Featured: does it have the "featured-18" tag?
     featured: tags.some((t) => t.slug === "featured-18"),
-    // Category slug (first category assigned)
-    category: categories?.[0]?.slug || "tops",
-    // Stock quantity — 1 means "one of one"
-    stockQuantity: wc.stock_quantity,
-    // Raw description from WooCommerce (Rahab's written content)
+    category: categories[0]?.slug || "tops",
+    isInStock: wc.is_in_stock,
     description: wc.description || "",
     shortDescription: wc.short_description || "",
-    // Passport fields (set as custom attributes in WooCommerce)
-    manufacturer: wc.attributes?.find((a) => a.name === "Manufacturer")?.options?.[0] || "Adidas",
-    origin: wc.attributes?.find((a) => a.name === "Origin")?.options?.[0] || "",
-    reimaginedDate: wc.attributes?.find((a) => a.name === "Reimagined Date")?.options?.[0] || "",
-    // Size — for untouched vintage shirts
-    size: wc.attributes?.find((a) => a.name === "Size")?.options?.[0] || "",
-    // Keep the raw WC data accessible if needed
+    // Passport fields: add these as visible custom attributes in WooCommerce.
+    // Left empty when missing so the passport row simply doesn't show.
+    manufacturer: getAttribute(wc, "Manufacturer"),
+    origin: getAttribute(wc, "Origin"),
+    reimaginedDate: getAttribute(wc, "Reimagined Date"),
+    // For untouched vintage shirts
+    size: getAttribute(wc, "Size"),
     _raw: wc,
   };
 }
 
 /**
- * Fetch all products from WooCommerce.
- * WC paginates at 10 by default — we request 100 to get everything.
- * Increase per_page or add pagination logic if catalog grows past 100.
+ * Fetch all published products. The Store API allows up to 100 per
+ * page, so keep requesting pages until one comes back short.
  */
 export async function fetchProducts() {
-  const data = await wcFetch("/products?per_page=100&status=publish");
-  return data.map(mapProduct);
+  const all = [];
+  for (let page = 1; page <= 10; page++) {
+    const batch = await storeFetch(`/products?per_page=100&page=${page}`);
+    all.push(...batch);
+    if (batch.length < 100) break;
+  }
+  return all.map(mapProduct);
 }
 
 /**
  * Fetch a single product by ID.
  */
 export async function fetchProduct(id) {
-  const data = await wcFetch(`/products/${id}`);
+  const data = await storeFetch(`/products/${id}`);
   return mapProduct(data);
 }
 
 /**
- * Fetch all product categories from WooCommerce.
+ * Fetch all product categories.
  */
 export async function fetchCategories() {
-  const data = await wcFetch("/products/categories?per_page=100");
+  const data = await storeFetch("/products/categories?per_page=100");
   return data.map((cat) => ({
     id: cat.id,
     name: cat.name,
