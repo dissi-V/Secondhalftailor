@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Send, Mail, Loader, CheckCircle } from "lucide-react";
 import { FaInstagram } from "react-icons/fa";
@@ -95,7 +95,7 @@ export default function Footer() {
       </div>
 
       {/* Footer grid */}
-      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-8 px-6 py-12 sm:grid-cols-4 md:px-10">
+      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-8 px-6 py-12 sm:grid-cols-3 md:px-10">
         <div className="col-span-2 sm:col-span-1">
           <div className="flex items-center gap-2">
             <img src={logo} alt="Second Half Tailor" className="h-6 w-auto" />
@@ -113,23 +113,11 @@ export default function Footer() {
 
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-[#F3EFE7]">
-            Shop
+            Pages
           </p>
           <ul className="mt-3 space-y-2 text-xs text-[#F3EFE7]/50">
-            <li><Link to="/shop" className="hover:text-[#F3EFE7]">All Products</Link></li>
-            <li><Link to="/shop" className="hover:text-[#F3EFE7]">Dresses</Link></li>
-            <li><Link to="/shop" className="hover:text-[#F3EFE7]">Tops</Link></li>
-            <li><Link to="/shop" className="hover:text-[#F3EFE7]">Swimwear</Link></li>
-            <li><Link to="/shop" className="hover:text-[#F3EFE7]">Dogwear</Link></li>
-            <li><Link to="/shop" className="hover:text-[#F3EFE7]">Accessories</Link></li>
-          </ul>
-        </div>
-
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#F3EFE7]">
-            Info
-          </p>
-          <ul className="mt-3 space-y-2 text-xs text-[#F3EFE7]/50">
+            <li><Link to="/" className="hover:text-[#F3EFE7]">Home</Link></li>
+            <li><Link to="/shop" className="hover:text-[#F3EFE7]">Shop</Link></li>
             <li><Link to="/custom-order" className="hover:text-[#F3EFE7]">Custom Order</Link></li>
             <li><Link to="/our-story" className="hover:text-[#F3EFE7]">Our Story</Link></li>
             <li><Link to="/faq" className="hover:text-[#F3EFE7]">FAQ</Link></li>
@@ -141,15 +129,15 @@ export default function Footer() {
             Contact
           </p>
           <ul className="mt-3 space-y-2 text-xs text-[#F3EFE7]/50">
-            <li>hello@secondhalftailor.com</li>
-            <li>+254 123 456 678</li>
+            <li>rahab@secondhalftailor.com</li>
+            <li>+254 718 893 721</li>
             <li>Nairobi, Kenya</li>
           </ul>
           <div className="mt-4 flex gap-3">
             <a href="https://instagram.com" target="_blank" rel="noreferrer">
               <FaInstagram className="h-4 w-4 hover:text-[#C9A96A]" />
             </a>
-            <a href="mailto:hello@secondhalftailor.com">
+            <a href="mailto:rahab@secondhalftailor.com">
               <Mail className="h-4 w-4 hover:text-[#C9A96A]" strokeWidth={1.5} />
             </a>
             <a href="https://t.me" target="_blank" rel="noreferrer">
