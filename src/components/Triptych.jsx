@@ -2,7 +2,6 @@ import React from "react";
 import { ArrowRight } from "lucide-react";
 
 // Put your 3 photos in src/assets/, then import them here.
-// Rename these filenames to match your actual files.
 import worn from "../assets/word.jpeg";
 import rediscovered from "../assets/Rediscovered.jpeg";
 import reimagined from "../assets/Rediscovered.jpeg";
