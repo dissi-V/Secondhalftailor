@@ -5,6 +5,7 @@ import { useProduct } from "../hooks/useProducts";
 import { CATEGORY_LIST, getPassportData } from "../data/shopProducts";
 import ProductGallery from "../components/ProductGallery";
 import PassportCard from "../components/PassportCard";
+import BuyButton from "../components/BuyButton";
 
 const FEATURES = [
   { icon: ShirtIcon, title: "Authentic Football Shirts", body: "We use genuine football shirts with real history and heritage." },
@@ -89,12 +90,15 @@ function ReimaginedProductPage({ product, categoryName }) {
             fashion with purpose.
           </div>
 
-          <Link
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <BuyButton product={product} />
+            <Link
             to="/custom-order"
-            className="mt-6 inline-flex w-fit items-center gap-2 bg-[#1B1712] px-6 py-3 text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-[#1B1712]/80"
-          >
-            Enquire About This Piece
-          </Link>
+            className="inline-flex w-fit items-center gap-2 border border-[#1B1712] px-6 py-3 text-xs font-semibold uppercase tracking-widest transition hover:bg-[#1B1712] hover:text-white"
+            >
+              Enquire About This Piece
+            </Link>
+          </div>
         </div>
 
         <div>
@@ -172,6 +176,7 @@ function UntouchedProductPage({ product, categoryName }) {
             This is an original, pre-owned football shirt sourced from
             Nairobi's markets — sold as found, not yet redesigned. Want it
             reimagined into something new instead?{" "}
+            <BuyButton product={product} />
             <Link to="/custom-order" className="text-[#C9A96A] underline">
               Send a custom order
             </Link>

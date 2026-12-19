@@ -93,6 +93,7 @@ function mapProduct(wc) {
     featured: tags.some((t) => t.slug === "featured-18"),
     category: categories[0]?.slug || "tops",
     isInStock: wc.is_in_stock,
+    isPurchasable: wc.is_purchasable,
     description: wc.description || "",
     shortDescription: wc.short_description || "",
     // Passport fields: add these as visible custom attributes in WooCommerce.
