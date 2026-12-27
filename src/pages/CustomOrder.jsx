@@ -13,6 +13,7 @@ const INITIAL_STATE = {
   email: "",
   name: "",
   message: "",
+  website: "",
 };
 
 export default function CustomOrder() {
@@ -30,28 +31,18 @@ export default function CustomOrder() {
     setErrorMessage("");
 
     try {
-      const res = await fetch(FORMSPREE_ENDPOINT, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify({
-          name: formData.name,
-          email: formData.email,
-          club: formData.club,
-          style: formData.style,
-          size: formData.size,
-          message: formData.message,
-        }),
+      const res = await fetch("/api/custom-order", {
+       method: "POST",
+       headers: { "Content-Type": "application/json" },
+       body: JSON.stringify(formData),
       });
-
-      if (res.ok) {
+      const data = await res.json();
+      
+      if (res.ok && data.success) {
         setStatus("success");
         setFormData(INITIAL_STATE);
       } else {
-        const data = await res.json();
-        throw new Error(data?.errors?.[0]?.message || "Something went wrong.");
+        throw new Error(data.error || "Something went wrong.");
       }
     } catch (err) {
       setStatus("error");
@@ -109,6 +100,18 @@ export default function CustomOrder() {
             onSubmit={handleSubmit}
             className="mt-8 flex flex-col gap-4"
           >
+            <input
+            type="text"
+            name="website"
+            value={formData.website}
+            onChange={handleChange}
+            tabIndex={-1}
+            autoComplete="off"
+            aria-hidden="true"
+            className="hidden"
+            />
+
+            
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-medium uppercase tracking-wide text-[#1B1712]/60">
