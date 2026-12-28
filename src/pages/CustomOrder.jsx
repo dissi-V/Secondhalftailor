@@ -4,7 +4,6 @@ import { img } from "../data/products";
 import customorder from "../assets/customorder.jpeg";
 
 
-const FORMSPREE_ENDPOINT = "https://formspree.io/f/mdeoqwqp";
 
 const INITIAL_STATE = {
   club: "",
